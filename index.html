@@ -600,6 +600,11 @@ function downloadReflectionsPDF() {
     doc.splitTextToSize(text, maxW).forEach(line => { if (y > 720) { doc.addPage(); y = 60; } doc.text(line, margin, y); y += (lineH || size * 1.5 || 18); });
   }
   function addDivider() { y += 6; doc.setDrawColor(200,200,200); doc.line(margin, y, pageW - margin, y); y += 14; }
+  // The PDF's built-in font covers Western letters and punctuation (curly quotes,
+  // dashes) but not emoji, which would print as garbage: drop those.
+  const clean = s => (s || '').replace(/ /g, ' ')
+    .replace(/[^\n\x20-\x7E¡-ÿŒœŠšŸŽžƒˆ˜–—‘-‚“-„†-•…‰‹›€™]/g, '')
+    .replace(/ {2,}/g, ' ').replace(/ +\n/g, '\n').trim();
   addText('Self-Compassion Is the Bridge', 18, [32,52,69], true, 26);
   addText('UnBroken', 12, [93,160,175], false, 20);
   addText(new Date().toLocaleDateString('en-US', {year:'numeric',month:'long',day:'numeric'}), 11, [108,117,125], false, 22);
@@ -625,7 +630,8 @@ function downloadReflectionsPDF() {
     { label: 'My self-compassion commitments', id: 'r5_2' },
     { label: 'Letter to my future self', id: 'r5_3' },
   ].forEach(f => {
-    const val = (document.getElementById(f.id)?.value || '').trim();
+    const val = clean(document.getElementById(f.id)?.value);
+    if (val && y > 680) { doc.addPage(); y = 60; } // keep a question title with its answer
     if (val) { addText(f.label, 11, [108,117,125], true, 16); y += 4; addText(val, 12, [32,52,69], false, 17); y += 8; addDivider(); }
   });
   addText('unbrokenpathways.org', 10, [93,160,175], false, 14);
